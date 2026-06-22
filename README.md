@@ -1,31 +1,32 @@
-# SecureWatch 🛡️
-### Apex Cybernetics — Cyber Defence Innovation Hackathon 2026
+# SecureWatch IDS 🛡️
+**Team Firewall — Cyber Defence Innovation Hackathon 2026**
+York St John University, London | 22nd June 2026 | 09:00 – 17:00
 
-A unified dashboard combining **network intrusion detection** (Theme 2)
-and **secure document monitoring** (Theme 4) into one correlated
-security view.
+> A network intrusion detection dashboard powered by Isolation Forest ML,
+> built on real CICIDS2017 traffic data.
 
 ---
 
 ## Quick Start
 
 ```bash
-# 1. Clone and enter the repo
+# 1. Clone the repo
 git clone <your-repo-url>
-cd apex-cybernetics-securewatch
+cd firewall-ids
 
-# 2. Create and activate a virtual environment
+# 2. Create and activate virtual environment
 python3 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 
-# 3. Install dependencies
+# 3. Install all dependencies
 pip install -r requirements.txt
 
-# 4. Download the CICIDS2017 dataset and place a day-file here:
+# 4. Download CICIDS2017 dataset — place here:
 #    data/raw/Wednesday-workingHours.pcap_ISCX.csv
-#    (Source: https://www.unb.ca/cic/datasets/ids-2017.html)
+#    Source: https://www.unb.ca/cic/datasets/ids-2017.html
+#    Download: MachineLearningCSV.zip → extract Wednesday file
 
-# 5. Train the network detection model (run once)
+# 5. Train the model (run ONCE)
 cd models
 python train_model.py
 cd ..
@@ -34,74 +35,137 @@ cd ..
 streamlit run dashboard.py
 ```
 
-The dashboard opens automatically in your browser at `http://localhost:8501`.
+Opens at **http://localhost:8501**
 
 ---
 
 ## Project Structure
 
 ```
-apex-cybernetics-securewatch/
+firewall-ids/
+│
 ├── data/
-│   ├── raw/              # Place downloaded CICIDS CSVs here
-│   └── processed/        # Auto-generated cleaned data
+│   ├── raw/                    ← Place CICIDS CSV here
+│   └── processed/              ← Auto-generated after training
+│
 ├── models/
-│   ├── train_model.py    # Run this once to train + save the model
-│   └── *.pkl             # Auto-generated trained model + scaler
+│   ├── train_model.py          ← Run once before demo
+│   └── *.pkl                   ← Auto-generated model artefacts
+│
 ├── src/
-│   ├── document_simulator.py   # Generates synthetic document logs
-│   ├── preprocessor.py         # Cleans CICIDS network data
-│   └── detector.py             # Both detection layers + correlation engine
-├── dashboard.py           # Main Streamlit app — run this to demo
+│   ├── preprocessor.py         ← Cleans CICIDS network data
+│   └── detector.py             ← Isolation Forest detection engine
+│
+├── dashboard.py                ← Main Streamlit app
 ├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
 ---
 
-## Team
+## Team Roles
 
 | Member | Role | Owns |
-|---|---|---|
-| 1 | ML Engineer | `detector.py` (NetworkDetector), model tuning |
-| 2 | Data Engineer | `preprocessor.py`, `document_simulator.py` |
-| 3 | Frontend Lead | `dashboard.py` layout & visuals |
-| 4 | Security Analyst | Attack scenarios, alert thresholds, `detector.py` (severity logic) |
-| 5 | Presenter & Docs | This README, slide deck, demo script |
+|--------|------|------|
+| Member 1 | ML Engineer | `src/detector.py`, `models/train_model.py` |
+| Member 2 | Data Engineer | `src/preprocessor.py` |
+| Member 3 | Frontend Lead | `dashboard.py` |
+| Member 4 | Security Analyst | Severity thresholds, attack scenarios, testing |
+| Member 5 | Presenter & Docs | README, slides, demo script, judge Q&A |
 
 ---
 
 ## How It Works
 
-1. **Network Layer** — Isolation Forest trained on CICIDS2017 traffic
-   flags anomalous connections (port scans, DDoS, brute force).
-2. **Document Layer** — Z-score + rule-based detection flags suspicious
-   file access (off-hours, bulk downloads, large transfers, sensitive docs).
-3. **Correlation Engine** — Links document alerts to nearby network
-   alerts within a 60-minute window, surfacing one unified incident
-   instead of disconnected signals.
+```
+CICIDS2017 CSV
+      ↓
+preprocessor.py        Clean → Scale → Split
+      ↓
+train_model.py         Isolation Forest trains on benign traffic only
+      ↓
+detector.py            Flags anomalous flows → assigns severity
+      ↓
+dashboard.py           6 interactive panels visualising detections
+```
 
 ---
 
-## Known Limitations (be upfront about these with judges)
+## Dataset
 
-- Document access logs are **synthetically generated**, not from a real
-  enterprise system — this is a proof of concept.
-- We work from **pre-recorded CICIDS CSV data**, not live packet capture.
-- Correlation logic uses a simple time-window match rather than deep
-  behavioural correlation used in production SIEM tools.
+Download **`MachineLearningCSV.zip`** from the CICIDS website.
+Use **Wednesday** + **Friday** day files for best attack variety:
+
+| File | Attacks Covered |
+|------|----------------|
+| `Wednesday-workingHours.pcap_ISCX.csv` | DoS ×4, Heartbleed |
+| `Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv` | DDoS, Port Scan, Botnet |
+
+To combine both files before training, edit `RAW_DATA_PATH` in
+`models/train_model.py` and run:
+
+```python
+import pandas as pd
+wed = pd.read_csv('data/raw/Wednesday-workingHours.pcap_ISCX.csv')
+fri = pd.read_csv('data/raw/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv')
+combined = pd.concat([wed, fri], ignore_index=True)
+combined.columns = combined.columns.str.strip()
+combined.to_csv('data/raw/combined_training.csv', index=False)
+```
+
+---
+
+## Tuning the Model
+
+Edit thresholds in `src/detector.py`:
+
+```python
+# More sensitive (more alerts, higher false positive risk)
+NetworkDetector(contamination=0.08)
+
+# Less sensitive (fewer alerts, may miss subtle attacks)
+NetworkDetector(contamination=0.03)
+```
+
+---
+
+## Judge Q&A
+
+**Why Isolation Forest?**
+Rule-based systems only catch known attack patterns. Isolation Forest
+learns what normal traffic looks like and detects novel threats —
+including zero-day attacks that have never been seen before.
+
+**Why not live packet capture?**
+We work from pre-recorded CICIDS data for reliability. In production,
+we would integrate with Zeek or Wireshark to feed live flows into
+the same pipeline.
+
+**What is your false positive rate?**
+We tune the contamination parameter to the actual attack rate in the
+dataset, minimising false positives. A high FPR causes alert fatigue —
+analysts stop trusting the system.
+
+**How would this scale?**
+The model retrains periodically on new traffic. Deploy the pipeline
+on cloud infrastructure (Azure/AWS) for horizontal scaling to
+enterprise traffic volumes.
 
 ---
 
 ## Useful Commands
 
 ```bash
-# Re-run document log generation only
-python src/document_simulator.py
-
-# Re-run preprocessing + scaler fitting only
+# Preprocess only
 python src/preprocessor.py
 
-# Re-train the model after changing parameters
+# Train model
 python models/train_model.py
+
+# Run detector smoke test
+python src/detector.py
+
+# Launch dashboard
+streamlit run dashboard.py
 ```
