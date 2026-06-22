@@ -1,5 +1,5 @@
 # SecureWatch 🛡️
-### Apex Cybernetics — Cyber Defence Innovation Hackathon 2026
+### Firewall — Cyber Defence Innovation Hackathon 2026
 
 A unified dashboard combining **network intrusion detection** (Theme 2)
 and **secure document monitoring** (Theme 4) into one correlated
