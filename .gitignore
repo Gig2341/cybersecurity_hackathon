@@ -1,0 +1,18 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Don't commit the large raw dataset
+data/raw/*.csv
+!data/raw/.gitkeep
+
+# Don't commit generated processed data or models (regenerate via train_model.py)
+data/processed/*.csv
+models/*.pkl
+!data/processed/.gitkeep
+!models/.gitkeep
+
+.DS_Store
+.env
+*.log
